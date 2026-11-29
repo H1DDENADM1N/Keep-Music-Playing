@@ -14,7 +14,7 @@ android {
     compileSdk 37
 
     defaultConfig {
-        applicationId "com.keepmusic.playing"
+        applicationId "io.github.h1ddenadm1n.keepmusicplaying"
         minSdk 31
         targetSdk 36
         versionCode 2

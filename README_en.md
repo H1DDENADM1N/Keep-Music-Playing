@@ -286,7 +286,7 @@ flowchart TD
 
 | Trace | Current state | Risk |
 | --- | --- | --- |
-| Package name and launcher entry | `com.keepmusic.playing`, discoverable Launcher Activity | High |
+| Package name and launcher entry | `io.github.h1ddenadm1n.keepmusicplaying`, discoverable Launcher Activity | High |
 | Framework service components | Inherent components of the libxposed service; recognizable from the app package list | High |
 | Xposed metadata | `META-INF/xposed/module.prop`, `scope.list`, `java_init.list` | High |
 | libxposed service classes | APK contains `io.github.libxposed.service.*` | High |

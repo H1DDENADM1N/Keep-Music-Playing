@@ -286,7 +286,7 @@ flowchart TD
 
 | 痕迹 | 当前状态 | 风险 |
 | --- | --- | --- |
-| 包名与桌面入口 | `com.keepmusic.playing`，Launcher Activity 可发现 | 高 |
+| 包名与桌面入口 | `io.github.h1ddenadm1n.keepmusicplaying`，Launcher Activity 可发现 | 高 |
 | 框架服务组件 | libxposed service 的固有组件；可从应用包列表中识别 | 高 |
 | Xposed 元数据 | `META-INF/xposed/module.prop`、`scope.list`、`java_init.list` | 高 |
 | libxposed 服务类 | APK 内含 `io.github.libxposed.service.*` | 高 |
