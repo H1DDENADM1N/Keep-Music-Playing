@@ -275,9 +275,9 @@ flowchart TD
 
 | Observer | Can perceive | Main basis |
 | --- | --- | --- |
-| Ordinary apps without package visibility | Usually cannot discover directly | Cannot see the module package or Provider |
-| Apps with `QUERY_ALL_PACKAGES` | Yes, low difficulty | Package name, permissions, exported Provider |
-| Security scans / risk control / anti-cheat | Yes, high confidence | Xposed metadata, exported Provider, module package |
+| Ordinary apps without package visibility | Usually cannot discover directly | Cannot see the module package or framework service components |
+| Apps with `QUERY_ALL_PACKAGES` | Yes, low difficulty | Package name, permissions, framework service components |
+| Security scans / risk control / anti-cheat | Yes, high confidence | Xposed metadata, framework service components, module package |
 | The protected target app | Yes, behaviorally | Focus requests, focus loss, and abandon behavior are modified |
 | A competitor muted in extreme mode | Yes, directly | Can query its own `PLAY_AUDIO` AppOps status |
 | Root / RASP detection | Yes | KernelSU, Zygisk, LSPosed, and the module list itself |
@@ -286,12 +286,12 @@ flowchart TD
 
 | Trace | Current state | Risk |
 | --- | --- | --- |
-| Package name and launcher entry | `com.keepmusic.playing`, exported Launcher Activity | High |
-| Exported Provider | Inherent component of the libxposed service; discoverable from the app package and Provider list | High |
+| Package name and launcher entry | `com.keepmusic.playing`, discoverable Launcher Activity | High |
+| Framework service components | Inherent components of the libxposed service; recognizable from the app package list | High |
 | Xposed metadata | `META-INF/xposed/module.prop`, `scope.list`, `java_init.list` | High |
 | libxposed service classes | APK contains `io.github.libxposed.service.*` | High |
 
-> The Provider is an existing part of the libxposed service design. This README does not expand on its implementation details; for access-control concerns, refer to upstream security advisories and version updates.
+> The libxposed service components are an existing part of the upstream framework design. This README does not expand on their implementation or access-control details; refer to upstream security advisories and version updates.
 
 ### 14.3 Runtime and behavior
 
@@ -310,12 +310,59 @@ flowchart TD
 | Item | Status | Description |
 | --- | --- | --- |
 | Signed Release / non-Debug | Implemented | Uses a dedicated release key |
-| R8 / obfuscation | Implemented | Keeps LSPosed and Provider entry points |
+| R8 / obfuscation | Implemented | Keeps LSPosed and service component entry points |
 | Minimal package visibility | Implemented | Declares only launcher query |
 | libxposed upstream updates | Continuously tracked | Requires regression testing of remote-config compatibility |
 | Hiding module package and root app list | External configuration | Can use tools such as FuseHide / HMA-OSS |
 | LSPosed scope | User configuration | Grant only necessary apps |
 | Extreme AppOps mute | Functional trade-off | Cannot stay hidden from competitors when enabled |
+
+### 14.5 What a competitor can perceive in extreme mode
+
+> A competitor can confirm that it was muted by UID, but behavior alone cannot prove that Keep-Music-Playing caused it.
+
+```text
+Target starts playing
+    ↓ ≤ 1 s
+Competitor PLAY_AUDIO = ignore
+    ↓
+Competitor can self-check / observe the mute state
+    ↓
+Target stops / competitor stops / mode exits
+    ↓ ≤ 1 s
+PLAY_AUDIO = allow
+```
+
+| Direct signal | What the competitor can perceive | Reliability |
+| --- | --- | --- |
+| AppOps self-check | Its own `PLAY_AUDIO` changes from `allow` to `ignore` | Very high |
+| AppOps watcher | Receives mute and restore transition callbacks | High, subject to system API limits |
+| Focus request | Focus request fails while the target is playing | High, but not unique to muting |
+| Actual output | Player continues running while the speaker is silent; confirmable with microphone loopback | Medium |
+| Playback state | With sufficient permissions, it may see its own player become inactive or muted | Medium |
+| Timing correlation | Transitions align with target or competitor playback with about a 1-second delay | Medium |
+
+| Indirect inference | Can it be confirmed |
+| --- | --- |
+| Another app holds priority audio focus | Inferable from focus failure, but normal scenarios can produce the same result |
+| Its own AppOps mode was changed dynamically | Yes, but AppOps does not reveal who changed it |
+| The actor is Keep-Music-Playing | Not from behavior alone; requires package scanning or environment correlation |
+| The target app's exact package / UID | Ordinary apps usually cannot see it |
+
+| Not directly observable | Visibility |
+| --- | --- |
+| `KMP` / `KMP-System` logs | Unreadable by ordinary apps; readable by root, ADB, or `READ_LOGS` |
+| `/data/system`, `/data/adb/lspd` state files | Readable only by root / system |
+| system_server hooks | Not directly enumerable by ordinary apps |
+| Module classes inside the target process | The competitor is outside the target scope and usually cannot see them |
+
+| Question | Answer |
+| --- | --- |
+| Can it know it was muted? | Yes |
+| Can it know when muting starts and ends? | Yes |
+| Can it determine this from sound alone? | Not necessarily |
+| Can it prove Keep-Music-Playing did it? | Not from behavior alone |
+| Can a UID-wide mute remain completely undetectable? | No reliable way; AppOps itself is self-checkable |
 
 ## 15. License
 

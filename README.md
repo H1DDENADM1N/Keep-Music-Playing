@@ -275,9 +275,9 @@ flowchart TD
 
 | 观察者 | 能否感知 | 主要依据 |
 | --- | --- | --- |
-| 普通应用，无包可见性 | 通常不能直接发现 | 看不到模块包和 Provider |
-| 有 `QUERY_ALL_PACKAGES` 的应用 | 能，低难度 | 包名、权限、导出 Provider |
-| 安全扫描 / 风控 / 反作弊 | 能，高置信 | Xposed 元数据、导出 Provider、模块包 |
+| 普通应用，无包可见性 | 通常不能直接发现 | 看不到模块包和框架服务组件 |
+| 有 `QUERY_ALL_PACKAGES` 的应用 | 能，低难度 | 包名、权限、框架服务组件 |
+| 安全扫描 / 风控 / 反作弊 | 能，高置信 | Xposed 元数据、框架服务组件、模块包 |
 | 被保护的目标应用 | 能通过行为感知 | 焦点请求、焦点丢失、abandon 行为被修改 |
 | 极限模式中被静音的竞争应用 | 能直接感知 | 可查询自己的 `PLAY_AUDIO` AppOps 状态 |
 | Root / RASP 检测 | 能 | KernelSU、Zygisk、LSPosed 和模块列表本身 |
@@ -286,12 +286,12 @@ flowchart TD
 
 | 痕迹 | 当前状态 | 风险 |
 | --- | --- | --- |
-| 包名与桌面入口 | `com.keepmusic.playing`，Launcher Activity 导出 | 高 |
-| 导出 Provider | libxposed service 的固有组件；可从应用包和 Provider 列表发现 | 高 |
+| 包名与桌面入口 | `com.keepmusic.playing`，Launcher Activity 可发现 | 高 |
+| 框架服务组件 | libxposed service 的固有组件；可从应用包列表中识别 | 高 |
 | Xposed 元数据 | `META-INF/xposed/module.prop`、`scope.list`、`java_init.list` | 高 |
 | libxposed 服务类 | APK 内含 `io.github.libxposed.service.*` | 高 |
 
-> Provider 是 libxposed service 的既有设计。README 不展开其实现细节；如关注访问控制，请以上游安全公告和版本更新为准。
+> libxposed 服务组件属于上游框架的既有设计。README 不展开其实现和访问控制细节，请以上游安全公告与版本更新为准。
 
 ### 14.3 运行期与行为
 
@@ -310,12 +310,59 @@ flowchart TD
 | 项目 | 状态 | 说明 |
 | --- | --- | --- |
 | 签名 Release / 非 Debug | 已实施 | 使用独立发布密钥 |
-| R8 / 混淆 | 已实施 | 保留 LSPosed 与 Provider 入口 |
+| R8 / 混淆 | 已实施 | 保留 LSPosed 与服务组件入口 |
 | 最小包可见性 | 已实施 | 仅声明 Launcher 查询 |
 | libxposed 上游更新 | 持续跟踪 | 需回归远程配置兼容性 |
 | 隐藏模块包与 root 应用列表 | 外部配置 | 可用 FuseHide / HMA-OSS 类工具 |
 | LSPosed 作用域 | 用户配置 | 仅授权必要应用 |
 | 极限 AppOps 静音 | 功能取舍 | 开启时无法对竞争应用隐身 |
+
+### 14.5 极限模式竞争应用可感知内容
+
+> 竞争应用能确认“自己被按 UID 静音”，但仅凭行为不能确认“是 Keep-Music-Playing 所为”。
+
+```text
+目标开始播放
+    ↓ ≤ 1 秒
+竞争应用 PLAY_AUDIO = ignore
+    ↓
+竞争应用可自检 / 监听静音状态
+    ↓
+目标停止 / 竞争停止 / 退出模式
+    ↓ ≤ 1 秒
+PLAY_AUDIO = allow
+```
+
+| 直接信号 | 可感知内容 | 可靠性 |
+| --- | --- | --- |
+| AppOps 自检 | 自身 `PLAY_AUDIO` 从 `allow` 变为 `ignore` | 很高 |
+| AppOps 监听 | 收到静音与恢复切换回调 | 高，受系统 API 限制 |
+| 焦点请求 | 目标播放时请求焦点失败 | 高，但不是静音独有 |
+| 实际输出 | 播放器仍在运行但扬声器无声；具备录音回环时可确认 | 中 |
+| 播放状态 | 具备相应权限时，可看到自身播放器 active / muted 变化 | 中 |
+| 时间相关性 | 切换与目标或竞争应用播放状态同步，延迟约 1 秒 | 中 |
+
+| 间接推断 | 能否确认 |
+| --- | --- |
+| 有另一个应用优先持有音频焦点 | 可从焦点请求失败推断，但正常场景也可能发生 |
+| 自身 AppOps 被系统动态修改 | 可以确认，但无法从 AppOps 得知修改者 |
+| 修改者是 Keep-Music-Playing | 不能仅凭行为确认，需要包扫描或环境关联 |
+| 目标应用的具体包名 / UID | 普通应用通常不能直接看到 |
+
+| 不可直接观察 | 可见性 |
+| --- | --- |
+| `KMP` / `KMP-System` 日志 | 普通应用不可读；root、ADB、`READ_LOGS` 可读 |
+| `/data/system`、`/data/adb/lspd` 状态文件 | 仅 root / system 可读 |
+| system_server 内部 Hook | 普通应用不能直接枚举 |
+| 目标应用进程内的模块类 | 竞争应用不在目标作用域，通常不可见 |
+
+| 判断项 | 结论 |
+| --- | --- |
+| 能否知道被静音 | 能 |
+| 能否知道静音开始与结束时间 | 能 |
+| 能否仅凭声音判断 | 不一定 |
+| 能否确认是 Keep-Music-Playing | 不能仅凭行为确认 |
+| 能否完全隐身地按 UID 静音 | 不可靠；AppOps 本身可自检 |
 
 ## 15. 许可证
 
