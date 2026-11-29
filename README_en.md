@@ -11,6 +11,12 @@
 | libxposed API | 102 |
 | Build parameters | `compileSdk 37` / `targetSdk 36` / `minSdk 31` |
 
+| Download / Releases | Link |
+| --- | --- |
+| LSPosed module page | https://modules.lsposed.org/module/io.github.h1ddenadm1n.keepmusicplaying |
+| All versions / Releases | https://github.com/Xposed-Modules-Repo/io.github.h1ddenadm1n.keepmusicplaying/releases |
+| Source code | https://github.com/H1DDENADM1N/Keep-Music-Playing |
+
 The module neither creates audio streams nor replaces the player. The target app must be able to launch and play normally on its own.
 
 ## 1. Module structure

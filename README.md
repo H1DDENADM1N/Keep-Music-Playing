@@ -11,6 +11,12 @@
 | libxposed API | 102 |
 | 构建参数 | `compileSdk 37` / `targetSdk 36` / `minSdk 31` |
 
+| 下载 / 发布 | 链接 |
+| --- | --- |
+| LSPosed 模块页 | https://modules.lsposed.org/module/io.github.h1ddenadm1n.keepmusicplaying |
+| 全部版本 / Releases | https://github.com/Xposed-Modules-Repo/io.github.h1ddenadm1n.keepmusicplaying/releases |
+| 源码 | https://github.com/H1DDENADM1N/Keep-Music-Playing |
+
 模块不创建音频流，也不替代播放器。目标应用必须能够正常启动并播放。
 
 ## 1. 模块结构
