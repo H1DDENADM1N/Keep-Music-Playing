@@ -1,0 +1,82 @@
+plugins {
+    id "com.android.application"
+}
+
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+def licenseAssetsDir = layout.buildDirectory.dir("generated/licenseAssets").get().asFile
+
+android {
+    namespace "com.keepmusic.playing"
+    compileSdk 37
+
+    defaultConfig {
+        applicationId "com.keepmusic.playing"
+        minSdk 31
+        targetSdk 36
+        versionCode 2
+        versionName "1.0.1"
+    }
+
+    signingConfigs {
+        if (keystorePropertiesFile.exists()) {
+            release {
+                storeFile rootProject.file(keystoreProperties["storeFile"])
+                storePassword keystoreProperties["storePassword"]
+                keyAlias keystoreProperties["keyAlias"]
+                keyPassword keystoreProperties["keyPassword"]
+            }
+        }
+    }
+
+    sourceSets {
+        main {
+            assets.srcDir(licenseAssetsDir)
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            if (keystorePropertiesFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+        }
+    }
+
+    packaging {
+        resources {
+            merges += "META-INF/xposed/*"
+            excludes += "**"
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+tasks.register("prepareLicenseAssets", Copy) {
+    from rootProject.file("LICENSE")
+    from rootProject.file("NOTICE")
+    from rootProject.file("THIRD_PARTY_NOTICES.md")
+    into licenseAssetsDir
+}
+
+tasks.matching {
+    def taskName = it.name.toLowerCase()
+    (taskName.contains("assets") || taskName.contains("lint"))
+            && it.name != "prepareLicenseAssets"
+}.configureEach {
+    dependsOn("prepareLicenseAssets")
+}
+
+dependencies {
+    compileOnly "io.github.libxposed:api:102.0.0"
+    implementation "io.github.libxposed:service:102.0.0"
+}

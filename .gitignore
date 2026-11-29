@@ -1,0 +1,30 @@
+.gradle/
+.tools/
+local.properties
+app/build/
+/build/
+*.iml
+.idea/
+
+# Build outputs
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Signing and secrets
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+*.pem
+*.p12
+*.pfx
+.env
+.env.*
+secrets.properties
+
+# Logs and captures
+*.log
+*.hprof
+captures/
